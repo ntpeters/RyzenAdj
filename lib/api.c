@@ -172,7 +172,8 @@ static int request_table_ver_and_size(ryzen_access ry) {
 		case 0x5D0008:
 		case 0x5D0009:
 		case 0x5D000B: ry->table_size = 0xD54; break;
-		case 0x64020c: ry->table_size = 0xE50; break;
+		case 0x64020c:
+		case 0x64020e: ry->table_size = 0xE50; break; // 0x64020e: leading part only, matches ryzen_smu
 		// Dragon Range / Raphael
 		case 0x540208: ry->table_size = 0x8D0; break;
 
@@ -1518,6 +1519,7 @@ EXP float CALL get_apu_slow_limit(ryzen_access ry) {
 	case 0x005D0009:
 	case 0x005D000B:
 	case 0x0064020c: // StrixHalo - looks correct from dumping table, defaults to 70W
+	case 0x0064020e: // Gorgon Halo - looks correct from dumping table, defaults to 70W
 	case 0x00650005: // Krackan Point
 		_read_float_value(0x18);
 	default:
@@ -1548,6 +1550,7 @@ EXP float CALL get_apu_slow_value(ryzen_access ry) {
 	case 0x005D0009:
 	case 0x005D000B:
 	case 0x0064020c: // StrixHalo - untested!
+	case 0x0064020e: // Gorgon Halo - untested, 0 at idle
 	case 0x00650005: // Krackan Point
 		_read_float_value(0x1C);
 	default:
@@ -1906,6 +1909,16 @@ EXP float CALL get_tctl_temp(ryzen_access ry) {
 	case 0x005D000B:
 	case 0x00650005: // Krackan Point
 		_read_float_value(0x40);
+	/*
+	 * Gorgon Halo (Ryzen AI Max+ PRO 495) - checked against an idle table dump
+	 * 0x54: CCD0, matches the hottest of cores 0-7
+	 * 0x5C: CCD1, matches the hottest of cores 8-15
+	 * 0x64: gfx, matches get_gfx_temp
+	 * 0x6C: probably soc
+	 * Corresponding limits are all 100. No skin temperature was identified.
+	 */
+	case 0x0064020e:
+		_read_float_value(0x50);
 	default:
 		break;
 	}
@@ -1956,6 +1969,8 @@ EXP float CALL get_tctl_temp_value(ryzen_access ry) {
 	case 0x005D000B:
 	case 0x00650005: // Krackan Point
 		_read_float_value(0x44);
+	case 0x0064020e: // Gorgon Halo - CCD0, see get_tctl_temp
+		_read_float_value(0x54);
 	default:
 		break;
 	}
@@ -2357,6 +2372,9 @@ EXP float CALL get_core_power(ryzen_access ry, uint32_t core) {
 		case 0x0064020c: // Strix Halo
 			baseOffset = 0xB90;
 			break;
+		case 0x0064020e: // Gorgon Halo - looks correct from dumping table
+			baseOffset = 0xBB0;
+			break;
 		default:
 			return NAN;
 	}
@@ -2399,6 +2417,9 @@ EXP float CALL get_core_volt(ryzen_access ry, uint32_t core) {
 			break;
 		case 0x0064020c: // Strix Halo
 			baseOffset = 0xBD0;
+			break;
+		case 0x0064020e: // Gorgon Halo - looks correct from dumping table
+			baseOffset = 0xBF0;
 			break;
 		default:
 			return NAN;
@@ -2443,6 +2464,9 @@ EXP float CALL get_core_temp(ryzen_access ry, uint32_t core) {
 		case 0x0064020c: // Strix Halo
 			baseOffset = 0xC10;
 			break;
+		case 0x0064020e: // Gorgon Halo - looks correct from dumping table
+			baseOffset = 0xC30;
+			break;
 		default:
 			return NAN;
 	}
@@ -2485,6 +2509,9 @@ EXP float CALL get_core_clk(ryzen_access ry, uint32_t core) {
 			break;
 		case 0x0064020c:
 			baseOffset = 0xc50;
+			break;
+		case 0x0064020e: // Gorgon Halo - looks correct from dumping table
+			baseOffset = 0xC70;
 			break;
 		default:
 			return NAN;
@@ -2615,6 +2642,8 @@ EXP float CALL get_gfx_clk(ryzen_access ry) {
 		_read_float_value(0x4C0); // 4C0 and 4C4 are always close to each other, but 4C0 seems more correct
 	case 0x0064020c: // Strix Halo
 		_read_float_value(0x558);
+	case 0x0064020e: // Gorgon Halo - looks correct from dumping table
+		_read_float_value(0x578);
 	default:
 		break;
 	}
@@ -2649,6 +2678,8 @@ EXP float CALL get_gfx_volt(ryzen_access ry) {
 		_read_float_value(0x4B8);
 	case 0x0064020c: // Strix Halo
 		_read_float_value(0x54C);
+	case 0x0064020e: // Gorgon Halo - untested under load, ~0 at idle (gfxoff)
+		_read_float_value(0x56C);
 	default:
 		break;
 	}
@@ -2683,6 +2714,8 @@ EXP float CALL get_gfx_temp(ryzen_access ry) {
 		_read_float_value(0x4C8);
 	case 0x0064020c: // Strix Halo
 		_read_float_value(0x550);
+	case 0x0064020e: // Gorgon Halo - looks correct from dumping table
+		_read_float_value(0x570);
 	default:
 		break;
 	}
